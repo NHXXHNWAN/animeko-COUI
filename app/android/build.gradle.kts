@@ -93,6 +93,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // COUI 预览包: 在 local.properties 里设置后缀, 与官方版共存 (未设置时与上游一致)
+            getLocalProperty("ani.android.release.applicationIdSuffix")?.let { applicationIdSuffix = it }
+            getLocalProperty("ani.android.release.versionNameSuffix")?.let { versionNameSuffix = it }
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

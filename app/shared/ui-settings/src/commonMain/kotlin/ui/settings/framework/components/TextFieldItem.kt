@@ -9,7 +9,6 @@
 
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +98,8 @@ fun SettingsScope.TextFieldItem(
                     title()
                 }
             },
-            modifier.clickable(onClick = { showDialog = true }),
+            modifier,
+            onClick = { showDialog = true },
             leadingContent = icon?.let {
                 {
                     SettingsDefaults.ItemIcon {

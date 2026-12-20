@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -188,6 +187,12 @@ import me.him188.ani.app.ui.update.devbuild.DevBuildsTab
 import me.him188.ani.utils.platform.hasScrollingBug
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import me.him188.ani.app.ui.settings.framework.components.SettingsDefaults
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Card
 
 /**
  * @see getName 查看名称
@@ -284,30 +289,28 @@ fun SettingsScreen(
                 Modifier.fillMaxWidth(),
             )
 
-            Title(stringResource(Lang.settings_category_app_ui))
-            Item(SettingsTab.APPEARANCE)
-            Item(SettingsTab.THEME)
-
-            Title(stringResource(Lang.settings_category_data_playback))
-            Item(SettingsTab.PLAYER)
-            Item(SettingsTab.MEDIA_SOURCE)
-            Item(SettingsTab.MEDIA_SELECTOR)
-
-            Title(stringResource(Lang.settings_category_network_storage))
-            Item(SettingsTab.SERVER)
-            Item(SettingsTab.PROXY)
-            Item(SettingsTab.BT)
-//            Item(SettingsTab.CACHE)
-            Item(SettingsTab.STORAGE)
-
-            Title(stringResource(Lang.settings_category_others))
-            Item(SettingsTab.UPDATE)
-            Item(SettingsTab.LOG)
-            Item(SettingsTab.ABOUT)
-            if (vm.isInDebugMode) {
-                Item(SettingsTab.DEBUG)
-            }
-            Item(SettingsTab.SETTINGS_BACKUP)
+            Section(
+                stringResource(Lang.settings_category_app_ui),
+                listOf(SettingsTab.APPEARANCE, SettingsTab.THEME),
+            )
+            Section(
+                stringResource(Lang.settings_category_data_playback),
+                listOf(SettingsTab.PLAYER, SettingsTab.MEDIA_SOURCE, SettingsTab.MEDIA_SELECTOR),
+            )
+            Section(
+                stringResource(Lang.settings_category_network_storage),
+                listOf(SettingsTab.SERVER, SettingsTab.PROXY, SettingsTab.BT, SettingsTab.STORAGE),
+            )
+            Section(
+                stringResource(Lang.settings_category_others),
+                buildList {
+                    add(SettingsTab.UPDATE)
+                    add(SettingsTab.LOG)
+                    add(SettingsTab.ABOUT)
+                    if (vm.isInDebugMode) add(SettingsTab.DEBUG)
+                    add(SettingsTab.SETTINGS_BACKUP)
+                },
+            )
         },
         tabContent = { currentTab ->
             val tabModifier = Modifier
@@ -497,7 +500,7 @@ internal fun SettingsPageLayout(
     subscriptionPageContent: @Composable SettingsDetailPaneScope.(subscriptionId: String) -> Unit = {},
     modifier: Modifier = Modifier,
     contentWindowInsets: WindowInsets = AniWindowInsets.forColumnPageContent(),
-    containerColor: Color = AniThemeDefaults.pageContentBackgroundColor,
+    containerColor: Color = SettingsDefaults.pageBackgroundColor,
     layoutParameters: ListDetailLayoutParameters = ListDetailLayoutParameters.calculate(navigator.scaffoldDirective),
     navigationIcon: @Composable () -> Unit = {},
     loadOpenSourceLibrariesJsons: suspend () -> List<ByteArray>,
@@ -592,9 +595,15 @@ internal fun SettingsPageLayout(
                         object : SettingsDrawerScope(), ColumnScope by this {
                             @Composable
                             override fun Item(item: SettingsTab) {
-                                NavigationDrawerItem(
-                                    icon = { Icon(getIcon(item), contentDescription = null) },
-                                    label = { Text(getName(item)) },
+                                ArrowPreference(
+                                    title = getName(item),
+                                    startAction = {
+                                        Icon(
+                                            getIcon(item),
+                                            contentDescription = null,
+                                            tint = COUITheme.colorScheme.labelPrimary,
+                                        )
+                                    },
                                     selected = item == currentTab() && highlightSelectedItemState.value,
                                     onClick = {
                                         onSelectedTab(item)
@@ -1136,6 +1145,25 @@ private val DetailPaneBackStackSaver: Saver<SnapshotStateList<DetailPaneRoutes>,
 abstract class SettingsDrawerScope internal constructor() : ColumnScope {
     @Composable
     abstract fun Item(item: SettingsTab)
+
+    /**
+     * 设置首页的一组入口: COUI 分类标题加一张圆角卡片, 与 ColorOS 17 系统设置首页一致.
+     */
+    @Composable
+    fun Section(title: String, tabs: List<SettingsTab>) {
+        PreferenceCategory(title = title)
+        Card(
+            Modifier
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
+        ) {
+            CardListGroup {
+                for (tab in tabs) {
+                    item(key = tab) { this@SettingsDrawerScope.Item(tab) }
+                }
+            }
+        }
+    }
 
     @Composable
     fun Title(text: String, paddingTop: Dp = 20.dp) {

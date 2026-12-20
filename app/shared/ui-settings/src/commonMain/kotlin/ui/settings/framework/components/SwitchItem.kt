@@ -9,13 +9,12 @@
 
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import me.him188.ani.app.ui.settings.SettingsTab
+import io.github.suqi8.coui.kmp.basic.Switch
 
 
 /**
@@ -27,6 +26,8 @@ fun SettingsScope.SwitchItem(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     description: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     switch: @Composable () -> Unit,
 ) {
     Item(
@@ -34,6 +35,8 @@ fun SettingsScope.SwitchItem(
         modifier = modifier,
         supportingContent = description,
         trailingContent = switch,
+        onClick = onClick,
+        enabled = enabled,
     )
 //    Item(modifier) {
 //        Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +60,7 @@ fun SettingsScope.SwitchItem(
     switch: @Composable () -> Unit,
 ) {
     SwitchItem(
-        title, modifier.clickable(onClick = onClick), description, switch,
+        title, modifier, description, onClick = onClick, switch = switch,
     )
 }
 
@@ -75,10 +78,11 @@ fun SettingsScope.SwitchItem(
     enabled: Boolean = true,
 ) {
     SwitchItem(
-        { if (enabled) onCheckedChange(!checked) },
         title,
         modifier,
         description,
+        onClick = { onCheckedChange(!checked) },
+        enabled = enabled,
     ) {
         Switch(
             checked,

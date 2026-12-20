@@ -9,35 +9,41 @@
 
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.BasicComponentDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryDefaults
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryMarginStartType
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryTitleType
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import me.him188.ani.app.ui.foundation.layout.cardVerticalPadding
 import me.him188.ani.app.ui.foundation.layout.currentWindowAdaptiveInfo1
 import me.him188.ani.app.ui.foundation.text.ProvideTextStyleContentColor
-import me.him188.ani.app.ui.foundation.theme.weaken
 
 object SettingsDefaults {
     val groupBackgroundColor
@@ -46,6 +52,13 @@ object SettingsDefaults {
 
     @Composable
     fun listItemColors() = ListItemDefaults.colors(containerColor = groupBackgroundColor)
+
+    /**
+     * 设置页的页面背景: COUI 的 `backgroundWithCard`, 卡片在其上显示为圆角白卡 (深色模式为深灰卡).
+     */
+    val pageBackgroundColor: Color
+        @Composable
+        get() = COUITheme.colorScheme.backgroundWithCard
 
     @Composable
     fun ItemIcon(
@@ -56,7 +69,7 @@ object SettingsDefaults {
             modifier.defaultMinSize(minWidth = 28.dp, minHeight = 28.dp),
             contentAlignment = Alignment.Center,
         ) {
-            CompositionLocalProvider(LocalContentColor providesDefault MaterialTheme.colorScheme.onSurface) {
+            CompositionLocalProvider(LocalContentColor provides COUITheme.colorScheme.labelPrimary) {
                 content()
             }
         }
@@ -64,17 +77,11 @@ object SettingsDefaults {
 }
 
 /**
- * 设置页的组件
+ * 设置项的 DSL. 分组为 COUI 的分类标题加圆角卡片, 设置项为 COUI 行 ([BasicComponent]),
+ * 与 ColorOS 17 系统设置一致.
  *
- * @see Group
- * @see TextItem
- * @see TextFieldItem
- * @see TextButtonItem
- * @see RowButtonItem
- * @see SliderItem
- * @see SwitchItem
- * @see SorterItem
- * @see DropdownItem
+ * 设置项的标题和描述是调用方提供的 Material [androidx.compose.material3.Text],
+ * 这里通过 Material 的 `LocalTextStyle` / `LocalContentColor` 给它们套上 COUI 的字号和颜色.
  */
 @SettingsDsl
 abstract class SettingsScope {
@@ -105,50 +112,65 @@ abstract class SettingsScope {
         actions: (@Composable RowScope.() -> Unit)? = null,
         content: @Composable ColumnScope.() -> Unit,
     ) {
-        Surface(modifier = modifier.fillMaxWidth(), color = SettingsDefaults.groupBackgroundColor) {
-            Column(Modifier.padding(vertical = if (useThinHeader) 12.dp else 16.dp)) {
-                // Group header
-                Row(
-                    // 标题与按钮垂直居中. 有按钮且没有描述时, 按钮的 48dp 高度已在标题下方留出空隙, 不再额外留空
-                    Modifier.padding(bottom = if (actions != null && description == null) 0.dp else 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        val categoryTitleType = PreferenceCategoryTitleType.Small
+        val categoryMargin = PreferenceCategoryDefaults.insideMargin(PreferenceCategoryMarginStartType.Large)
+        val layoutDirection = LocalLayoutDirection.current
+        val categoryStart = categoryMargin.calculateStartPadding(layoutDirection)
+        Column(modifier.fillMaxWidth()) {
+            // 分类标题 (COUIPreferenceCategory)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        PaddingValues(
+                            start = categoryStart,
+                            top = if (useThinHeader) 0.dp else categoryMargin.calculateTopPadding(),
+                            end = if (actions != null) 16.dp else maxOf(categoryStart, categoryMargin.calculateEndPadding(layoutDirection)),
+                            bottom = categoryMargin.calculateBottomPadding(),
+                        ),
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .padding(vertical = PreferenceCategoryDefaults.titleVerticalMargin(categoryTitleType))
+                        .heightIn(min = PreferenceCategoryDefaults.titleMinHeight(categoryTitleType)),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Column(
-                        Modifier.padding(horizontal = itemHorizontalPadding)
-                            .weight(1f)
-                            .heightIn(min = if (description != null) 48.dp else 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ProvideTextStyleContentColor(
+                        PreferenceCategoryDefaults.titleTextStyle(categoryTitleType),
+                        color = PreferenceCategoryDefaults.titleColor(titleType = categoryTitleType, hasTitleIcon = false),
                     ) {
-                        ProvideTextStyleContentColor(
-                            MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        ) {
-                            Row { title() }
-                        }
-
-                        description?.let {
-                            ProvideTextStyleContentColor(
-                                MaterialTheme.typography.bodyMedium,
-                                ListItemDefaults.colors().supportingTextColor,
-                            ) {
-                                Row(Modifier.padding()) { it() }
-                            }
-                        }
-                    }
-
-                    actions?.let {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
-                            Row(
-                                Modifier.height(48.dp).padding(end = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                it()
-                            }
-                        }
+                        Row { title() }
                     }
                 }
 
-                // items
+                actions?.let {
+                    CompositionLocalProvider(LocalContentColor provides COUITheme.colorScheme.primary) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            it()
+                        }
+                    }
+                }
+            }
+
+            description?.let {
+                Box(Modifier.padding(start = categoryStart, end = categoryStart, bottom = 8.dp)) {
+                    ProvideTextStyleContentColor(
+                        COUITheme.textStyles.bodyS,
+                        COUITheme.colorScheme.labelSecondary,
+                    ) {
+                        it()
+                    }
+                }
+            }
+
+            Card(
+                Modifier
+                    .padding(horizontal = itemHorizontalPadding)
+                    .padding(bottom = itemHorizontalPadding),
+            ) {
                 content()
             }
         }
@@ -163,6 +185,9 @@ abstract class SettingsScope {
         }
     }
 
+    /**
+     * COUI 设置行. 有 [onClick] 时整行可点并使用 COUI 的按压反馈.
+     */
     @Composable
     fun Item(
         headlineContent: @Composable () -> Unit,
@@ -171,40 +196,67 @@ abstract class SettingsScope {
         supportingContent: @Composable (() -> Unit)? = null,
         leadingContent: @Composable (() -> Unit)? = null,
         trailingContent: @Composable (() -> Unit)? = null,
+        onClick: (() -> Unit)? = null,
+        enabled: Boolean = true,
     ) {
-        ListItem(
-            headlineContent = headlineContent,
-            modifier,
-            overlineContent,
-            supportingContent,
-            leadingContent,
-            trailingContent = trailingContent?.let {
-                {
-                    ProvideTextStyleContentColor(
-                        MaterialTheme.typography.labelMedium,
-                        ListItemDefaults.colors().supportingTextColor,
-                    ) {
-                        it()
-                    }
+        val colors = COUITheme.colorScheme
+        val textStyles = COUITheme.textStyles
+        val endActions: (@Composable RowScope.() -> Unit)? = if (trailingContent != null) {
+            {
+                ProvideTextStyleContentColor(textStyles.bodyM, colors.labelSecondary) {
+                    trailingContent()
                 }
-            },
-            colors = SettingsDefaults.listItemColors(),
-        )
+            }
+        } else {
+            null
+        }
+        BasicComponent(
+            modifier = modifier,
+            startAction = leadingContent,
+            endActions = endActions,
+            onClick = onClick,
+            enabled = enabled,
+        ) {
+            overlineContent?.let {
+                ProvideTextStyleContentColor(textStyles.bodyS, colors.labelSecondary) { it() }
+            }
+            ProvideTextStyleContentColor(
+                textStyles.headlineXS,
+                if (enabled) colors.labelPrimary else colors.labelPrimary.copy(alpha = 0.3f),
+            ) {
+                headlineContent()
+            }
+            supportingContent?.let {
+                ProvideTextStyleContentColor(
+                    textStyles.bodyS,
+                    if (enabled) colors.labelSecondary else colors.labelSecondary.copy(alpha = 0.3f),
+                ) {
+                    it()
+                }
+            }
+        }
     }
 
+    /**
+     * 卡片内两行之间的分隔线, 与 COUI 卡片列表的分隔线一致: 从行的文字起点画到行的末端边距.
+     */
     @SettingsDsl
     @Composable
     fun HorizontalDividerItem(
         modifier: Modifier = Modifier,
-        color: Color = MaterialTheme.colorScheme.outlineVariant.weaken()
+        color: Color = COUITheme.colorScheme.divider,
     ) {
-        Row(
+        val margin = BasicComponentDefaults.InsideMargin
+        val layoutDirection = LocalLayoutDirection.current
+        HorizontalDivider(
             modifier
-                .padding(horizontal = itemHorizontalPadding)
-                .fillMaxWidth(), // no min 48.dp height
-        ) {
-            HorizontalDivider(color = color)
-        }
+                .padding(
+                    start = margin.calculateStartPadding(layoutDirection),
+                    end = margin.calculateEndPadding(layoutDirection),
+                )
+                .fillMaxWidth(),
+            color = color,
+        )
     }
 }
 

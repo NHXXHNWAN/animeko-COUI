@@ -58,6 +58,10 @@ kotlin {
         api(libs.materialkolor)
         api(libs.kmpalette.core)
         api(libs.haze)
+        api(libs.coui.ui)
+        api(libs.coui.preference)
+        api(libs.coui.icons)
+        api(libs.coui.blur)
     }
     sourceSets.commonTest.dependencies {
         implementation(projects.utils.uiTesting)

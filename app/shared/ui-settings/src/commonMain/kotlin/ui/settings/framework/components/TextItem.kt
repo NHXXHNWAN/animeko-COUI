@@ -1,6 +1,5 @@
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,8 +22,7 @@ fun SettingsScope.TextItem(
 ) {
     Item(
         headlineContent = title,
-        modifier
-            .then(onClick?.let { Modifier.clickable(onClickEnabled, onClick = it) } ?: Modifier),
+        modifier,
         supportingContent = description,
         leadingContent = icon?.let {
             {
@@ -34,6 +32,8 @@ fun SettingsScope.TextItem(
             }
         },
         trailingContent = action,
+        onClick = onClick,
+        enabled = onClick == null || onClickEnabled,
     )
 //    Item(
 //        modifier

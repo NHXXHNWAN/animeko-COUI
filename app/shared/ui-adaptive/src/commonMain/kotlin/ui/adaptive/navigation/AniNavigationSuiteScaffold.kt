@@ -10,6 +10,10 @@
 package me.him188.ani.app.ui.adaptive.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import androidx.compose.foundation.layout.MutableWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -38,7 +42,6 @@ import me.him188.ani.app.ui.foundation.layout.isWidthAtLeastExpanded
 import me.him188.ani.app.ui.foundation.layout.isWidthAtLeastMedium
 import me.him188.ani.app.ui.foundation.theme.AniThemeDefaults
 import me.him188.ani.app.ui.foundation.theme.LocalAppChromeOverlayInsets
-import me.him188.ani.app.ui.foundation.theme.isAppChromeFrostedGlassActive
 
 /**
  * @param navigationSuite use [AniNavigationSuite]
@@ -57,9 +60,8 @@ fun AniNavigationSuiteLayout(
     navigationContentColor: Color = contentColorFor(AniThemeDefaults.navigationContainerColor),
     content: @Composable () -> Unit = {},
 ) {
-    // 毛玻璃导航栏需要内容延伸到导航栏下方, 才有内容可以模糊.
-    val overlayNavigationBar = isAppChromeFrostedGlassActive() &&
-            layoutType == NavigationSuiteType.NavigationBar
+    // 底部导航为 COUI 17 浮动导航栏, 浮在内容上方, 内容延伸到导航栏下方供其材质模糊.
+    val overlayNavigationBar = layoutType == NavigationSuiteType.NavigationBar
 
     Surface(modifier = modifier, color = navigationContainerColor, contentColor = navigationContentColor) {
         val consumedInsets = when (layoutType) {
@@ -76,15 +78,23 @@ fun AniNavigationSuiteLayout(
         }
 
         if (overlayNavigationBar) {
+            val backdrop = rememberCouiPageBackdrop()
+            val backdropProvider = rememberCouiMaterialBackdropProvider(backdrop)
             AniNavigationBarOverlayLayout(
                 navigationSuite = {
-                    WindowDragArea { // Ani modified: add WindowDragArea
-                        navigationSuite()
+                    CompositionLocalProvider(LocalMaterialBackdrop provides backdropProvider) {
+                        WindowDragArea { // Ani modified: add WindowDragArea
+                            navigationSuite()
+                        }
                     }
                 },
                 content = {
                     Box(Modifier.consumeWindowInsets(consumedInsets)) {
-                        content()
+                        Box(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+                            content()
+                        }
+                        // 浮动导航栏下方的渐隐 (ColorOS 17 BtmNavGradientOverlay), 在内容之上, 导航栏之下.
+                        FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
                     }
                 },
             )

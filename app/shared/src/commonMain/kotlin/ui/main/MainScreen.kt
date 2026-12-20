@@ -118,6 +118,16 @@ import me.him188.ani.utils.platform.isAndroid
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import io.github.suqi8.coui.kmp.icon.extended.FolderFill
+import io.github.suqi8.coui.kmp.icon.extended.Folder
+import io.github.suqi8.coui.kmp.icon.extended.FavoritesFill
+import io.github.suqi8.coui.kmp.icon.extended.Favorites
+import io.github.suqi8.coui.kmp.icon.extended.GridViewFill
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import androidx.compose.ui.graphics.vector.ImageVector
 
 
 @Composable
@@ -252,6 +262,25 @@ private fun MainScreenNavigationLayout(
 
     AniNavigationSuiteLayout(
         navigationSuite = {
+            if (navigationLayoutType == NavigationSuiteType.NavigationBar) {
+                MainScreenFloatingNavigationBar(
+                    page = page,
+                    onNavigateToPage = onNavigateToPage,
+                    onReselect = { entry ->
+                        scope.launch {
+                            when (entry) {
+                                MainScreenPage.Exploration ->
+                                    explorationPageViewModel.explorationPageState.pageScrollState.animateScrollToItem(0)
+
+                                MainScreenPage.Collection ->
+                                    userCollectionsViewModel.state.scrollToTop()
+
+                                MainScreenPage.CacheManagement -> {}
+                            }
+                        }
+                    },
+                )
+            } else {
             AniNavigationSuite(
                 layoutType = navigationLayoutType,
                 colors = NavigationSuiteDefaults.colors(
@@ -316,6 +345,7 @@ private fun MainScreenNavigationLayout(
                         label = { Text(text = entry.getText()) },
                     )
                 }
+            }
             }
         },
         modifier,
@@ -546,3 +576,43 @@ private fun BoxScope.UpdateNotifierWithVersionExpiryCheck() {
     }
     UpdateNotifier(viewModel = updateVm)
 }
+
+/**
+ * 手机竖屏的 COUI 17 浮动导航栏, 与 COUI 示例 app 的 `MainBottomBar` 相同: 未选中用线性图标, 选中用面性图标.
+ * 再次点击当前页时回到顶部.
+ */
+@Composable
+private fun MainScreenFloatingNavigationBar(
+    page: MainScreenPage,
+    onNavigateToPage: (MainScreenPage) -> Unit,
+    onReselect: (MainScreenPage) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FloatingNavigationBar(modifier = modifier) {
+        for (entry in MainScreenPage.visibleEntries) {
+            FloatingNavigationBarItem(
+                selected = page == entry,
+                onClick = {
+                    if (page == entry) onReselect(entry) else onNavigateToPage(entry)
+                },
+                icon = entry.couiIcon,
+                selectedIcon = entry.couiSelectedIcon,
+                label = entry.getText(),
+            )
+        }
+    }
+}
+
+private val MainScreenPage.couiIcon: ImageVector
+    get() = when (this) {
+        MainScreenPage.Exploration -> COUIIcons.GridView
+        MainScreenPage.Collection -> COUIIcons.Favorites
+        MainScreenPage.CacheManagement -> COUIIcons.Folder
+    }
+
+private val MainScreenPage.couiSelectedIcon: ImageVector
+    get() = when (this) {
+        MainScreenPage.Exploration -> COUIIcons.GridViewFill
+        MainScreenPage.Collection -> COUIIcons.FavoritesFill
+        MainScreenPage.CacheManagement -> COUIIcons.FolderFill
+    }

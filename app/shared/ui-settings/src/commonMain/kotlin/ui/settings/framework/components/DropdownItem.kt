@@ -1,6 +1,5 @@
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
@@ -41,7 +40,9 @@ fun <T> SettingsScope.DropdownItem(
         derivedStateOf { selected() }
     }
     TextItem(
-        modifier = modifier.clickable(onClick = { showDropdown = true }),
+        modifier = modifier,
+        onClick = { showDropdown = true },
+        onClickEnabled = enabled,
         description = description,
         icon = icon,
         action = {

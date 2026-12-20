@@ -1,6 +1,5 @@
 package me.him188.ani.app.ui.settings.framework.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
@@ -35,9 +34,9 @@ fun SettingsScope.TextButtonItem(
                 }
             }
         },
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clickable(enabled = enabled, onClick = onClick),
+        modifier = modifier.minimumInteractiveComponentSize(),
+        onClick = onClick,
+        enabled = enabled,
     )
 }
 

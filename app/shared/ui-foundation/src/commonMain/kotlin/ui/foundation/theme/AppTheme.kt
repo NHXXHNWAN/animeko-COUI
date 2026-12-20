@@ -37,6 +37,10 @@ import me.him188.ani.app.ui.foundation.LocalPlatformFontFamily
 import me.him188.ani.app.ui.foundation.animation.LocalAniMotionScheme
 import me.him188.ani.app.ui.foundation.copyWithPlatformFontFamily
 import me.him188.ani.app.ui.foundation.theme.AniThemeDefaults.pageContentBackgroundColor
+import io.github.suqi8.coui.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import androidx.compose.runtime.remember
 
 val LocalThemeSettings = compositionLocalOf<ThemeSettings> {
     error("LocalThemeSettings not provided")
@@ -91,12 +95,19 @@ fun AniTheme(
     // 换来的是取用方不再按列表项各自生成.
     val darkOnSurface = if (isDark) colorScheme.onSurface else appColorScheme(isDark = true).onSurface
 
-    CompositionLocalProvider(LocalDarkOnSurface provides darkOnSurface) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = MaterialTheme.typography.copyWithPlatformFontFamily(platformFontFamily),
-            content = content,
-        )
+    // COUI 主题包在 Material 主题外层: 已换成 COUI 组件的界面读 COUITheme, 其余界面继续读 MaterialTheme.
+    // 深浅色跟随应用的深色模式设置, 设置为自动时即跟随系统.
+    val couiThemeController = remember(isDark) {
+        ThemeController(if (isDark) ColorSchemeMode.Dark else ColorSchemeMode.Light)
+    }
+    COUITheme(controller = couiThemeController) {
+        CompositionLocalProvider(LocalDarkOnSurface provides darkOnSurface) {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = MaterialTheme.typography.copyWithPlatformFontFamily(platformFontFamily),
+                content = content,
+            )
+        }
     }
 }
 
