@@ -10,6 +10,7 @@
 package me.him188.ani.app.domain.episode
 
 import me.him188.ani.app.data.network.SubjectService
+import me.him188.ani.app.data.network.filterAniSubjects
 import me.him188.ani.app.data.models.subject.preferredDisplayName as subjectPreferredDisplayName
 import me.him188.ani.app.domain.usecase.UseCase
 import me.him188.ani.utils.platform.Uuid
@@ -44,7 +45,7 @@ fun interface GetSubjectRecommendationUseCase : UseCase {
 
 class GetSubjectRecommendationUseCaseImpl(private val service: SubjectService) : GetSubjectRecommendationUseCase {
     override suspend fun invoke(subjectId: Int): List<SubjectRecommendation> {
-        return service.getSubjectRecommendations(subjectId, 15).map {
+        return service.getSubjectRecommendations(subjectId, 15).filterAniSubjects().map {
             SubjectRecommendation(
                 subjectId = it.subjectId,
                 name = it.subjectName,

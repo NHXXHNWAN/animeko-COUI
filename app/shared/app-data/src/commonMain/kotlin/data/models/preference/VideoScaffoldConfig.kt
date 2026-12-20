@@ -147,7 +147,7 @@ data class VideoScaffoldConfig @SerializationOnly constructor(
      */
     val enableHighQualityAudioTimeStretch: Boolean = true,
     /**
-     * 6.2 的 HLS 插播广告过滤开关, 由 [hlsAdFilteringMode] 取代, 只在迁移时读取 (见 [effectiveHlsAdFilteringMode]).
+     * 6.2 的 HLS 插播广告过滤开关, 由 [hlsAdFilteringMode] 取代, 不再读取.
      *
      * 5.7 至 6.1 的同类开关是默认关闭的 `enableExperimentalHlsSegmentFiltering`, 不读取.
      *
@@ -223,12 +223,11 @@ data class VideoScaffoldConfig @SerializationOnly constructor(
     @Suppress("PropertyName") @Transient val _placeholder: Int = 0,
 ) {
     /**
-     * 实际生效的 [hlsAdFilteringMode]. 用户没有选过时, 在 6.2 关闭了过滤 ([enableHlsAdFiltering]) 的保持关闭,
-     * 其余使用 [HlsAdFilteringMode.SMART].
+     * 实际生效的 [hlsAdFilteringMode]. 用户没有选过时使用 [HlsAdFilteringMode.ALL], 对所有在线源过滤插播广告,
+     * 不读取 [enableHlsAdFiltering].
      */
     val effectiveHlsAdFilteringMode: HlsAdFilteringMode
-        get() = hlsAdFilteringMode
-            ?: if (enableHlsAdFiltering) HlsAdFilteringMode.SMART else HlsAdFilteringMode.OFF
+        get() = hlsAdFilteringMode ?: HlsAdFilteringMode.ALL
 
     /**
      * 应用新的可调倍速范围，并将依赖该范围的值限制在其中。

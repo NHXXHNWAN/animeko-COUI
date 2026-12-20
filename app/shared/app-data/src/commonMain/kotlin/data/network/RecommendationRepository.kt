@@ -53,12 +53,12 @@ class RecommendationRepository(
                         ).body()
                     }
                 }
-                val list: List<RecommendedItemInfo> = response.items.mapNotNull { it.toRecommendedSubjectInfo() }
+                val list: List<RecommendedItemInfo> = response.items.filterAniSubjects().mapNotNull { it.toRecommendedSubjectInfo() }
 
                 LoadResult.Page(
                     list,
                     prevKey = if (offset == 0) null else (offset - loadSize).coerceAtLeast(0),
-                    nextKey = if (offset + list.size >= response.total) null else offset + loadSize,
+                    nextKey = if (offset + response.items.size >= response.total) null else offset + loadSize,
                 )
             }.also {
                 if (it is LoadResult.Error) {
